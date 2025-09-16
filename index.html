@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="cs">
+<!-- ------------------------------------------------------------------------------------- -->
+<!-- ------------------------------------------------------------------------------------- -->
+<!-- ------------------------------------------------------------------------------------- -->
+<!-- ------------------------------------------------------------------------------------- -->
+<!--
+Říkal, jsem si, že budeš určitě zvědavej ... kde je zakopanej pes! Nebo si chtěl podvádět?! 
+Tak či tak ... VŠECHNO NEJLEPŠÍ K NAROZENINÁM ... a už to nehraj ... nedá se to vyhrát.
+A pardon ... nenaprogramoval jsem tady z toho jedinej řádek, protože td dělam na poslední chvílí. :|
+A i kdybych měl čas, tak to asi programovat nebudu ... na to jsem línej. :D
+Ale tvůj ksicht jsem si z fotky vyseparoval sám. :))))))))))))))))))))))))))))
+-->
+<!-- ------------------------------------------------------------------------------------- -->
+<!-- ------------------------------------------------------------------------------------- -->
+<!-- ------------------------------------------------------------------------------------- -->
+<!-- ------------------------------------------------------------------------------------- -->
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1.0" />
+  <title>Chyť Péťu, když to dokážeš</title>
+  <style>
+    html,body{
+      height:100%;
+      margin:0;
+    }
+    #game{
+      position:fixed;
+      inset:0;
+      background: #ffffff;
+      overflow:hidden;
+      touch-action:none;
+      user-select:none;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+    }
+    #target{
+      position:absolute;
+      width:320px;
+      height:320px;
+      display:block;
+      /* transition: transform 0.18s ease, left 0.18s ease, top 0.18s ease; */
+      will-change:transform,left,top;
+    }
+    /* Overlay se startem */
+    #overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0,0,0,0.9);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 10;
+    }
+
+    #startBtn {
+      padding: 20px 40px;
+      font-size: 24px;
+      border: none;
+      border-radius: 10px;
+      background: #4caf50;
+      color: white;
+      cursor: pointer;
+    }
+    #startBtn:hover {
+      background: #357a39;
+    }
+  </style>
+</head>
+<body>
+  <div id="game">
+    <div id="overlay">
+        <button id="startBtn">Chyť Péťu, když to dokážeš</button>
+    </div>
+
+    <img id="target" src="peta.jpg" alt="petr svetr" draggable="false">
+
+    <audio id="sfx" src="smich.mp3" preload="auto"></audio>
+    <audio id="sfxCenter" src="takhle_to_nikdy_nemelo_skoncit.mp3" preload="auto"></audio>
+  </div>
+
+  <script>
+    (function(){
+      const img = document.getElementById('target');
+      const sfx = document.getElementById('sfx');
+      const sfxCenter = document.getElementById('sfxCenter');
+
+      const IMG_W = 320;
+      const IMG_H = 320;
+
+      let cursor = { x: -9999, y: -9999 };
+
+      function onPointerMove(e){
+        if (e.touches && e.touches.length){
+          cursor.x = e.touches[0].clientX;
+          cursor.y = e.touches[0].clientY;
+        } else {
+          cursor.x = e.clientX;
+          cursor.y = e.clientY;
+        }
+        checkIfCursorCenter();
+      }
+
+      function randomPositionAwayFromCursor(){
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+        const maxX = Math.max(0, vw - IMG_W);
+        const maxY = Math.max(0, vh - IMG_H);
+        if (maxX === 0 || maxY === 0){
+          return { left: 0, top: 0 };
+        }
+        const attempts = 200;
+        for (let i=0;i<attempts;i++){
+          const left = Math.floor(Math.random() * (maxX + 1));
+          const top  = Math.floor(Math.random() * (maxY + 1));
+          if (!(cursor.x >= left && cursor.x <= left + IMG_W && cursor.y >= top && cursor.y <= top + IMG_H)){
+            return { left, top };
+          }
+        }
+        return { left:0, top:0 };
+      }
+
+      function moveTarget(){
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+        if (vw < IMG_W || vh < IMG_H){
+          const scale = Math.min(vw / IMG_W, vh / IMG_H);
+          img.style.width = Math.round(IMG_W * scale) + 'px';
+          img.style.height = Math.round(IMG_H * scale) + 'px';
+        } else {
+          img.style.width = IMG_W + 'px';
+          img.style.height = IMG_H + 'px';
+        }
+        const pos = randomPositionAwayFromCursor();
+        img.style.left = pos.left + 'px';
+        img.style.top  = pos.top  + 'px';
+      }
+
+      function onEnter(){
+        if (sfx){
+          try{ sfx.currentTime = 0; sfx.play().catch(()=>{}); }catch(e){}
+        }
+        moveTarget();
+      }
+
+      function checkIfCursorCenter(){
+        const rect = img.getBoundingClientRect();
+        const rectCenterX = rect.left + rect.width/2;
+        const rectCenterY = rect.top + rect.height/2;
+
+        const zoneHalf = 10;
+        const zoneLeft = rectCenterX - zoneHalf;
+        const zoneRight = rectCenterX + zoneHalf;
+        const zoneTop = rectCenterY - zoneHalf;
+        const zoneBottom = rectCenterY + zoneHalf;
+
+        if (cursor.x >= zoneLeft && cursor.x <= zoneRight && cursor.y >= zoneTop && cursor.y <= zoneBottom){
+          if (sfxCenter){
+            try{ sfxCenter.currentTime = 0; sfxCenter.play().catch(()=>{}); }catch(e){}
+          }
+        }
+      }
+
+      window.addEventListener('pointermove', onPointerMove, {passive:true});
+      window.addEventListener('touchmove', onPointerMove, {passive:true});
+
+      img.addEventListener('pointerenter', onEnter);
+      img.addEventListener('mouseenter', onEnter);
+
+      window.addEventListener('load', moveTarget);
+      window.addEventListener('resize', moveTarget);
+      img.addEventListener('click', (e)=>{ onEnter(); e.preventDefault(); });
+      img.addEventListener('dragstart', (e)=>e.preventDefault());
+    })();
+
+    // Schování overlaye a odemčení audia
+    startBtn.addEventListener("click", () => {
+      overlay.style.display = "none";
+      // malý trik: spustit a hned stopnout zvuk -> Chrome odemkne audio
+      sound.play().then(() => {
+        sound.pause();
+        sound.currentTime = 0;
+      }).catch(() => {});
+    });
+
+
+  </script>
+</body>
+</html>
